@@ -37,17 +37,17 @@ static int64_t rtcMicros() {
 // ---------------------------------------------------------------------------
 // TDMA timing
 // ---------------------------------------------------------------------------
-#define BEACON_INTERVAL_MS  55000    // arbitrary retry/sleep-chunk only — NOT the gateway period
+#define BEACON_INTERVAL_MS  55000    // arbitrary retry/sleep-chunk only...NOT the gateway period
 #define FRAME_SIZE_MS       60000    // actual gateway frame period (matches light_sleep)
 #define BEACON_WINDOW_MS    5000     // ±2.5 s around expected beacon
 #define FIRST_LISTEN_MS     300000    
 #define TX_WINDOW_MS        2000
 #define ACK_WINDOW_MS       2000
 #define SENSOR_PERIOD_MS    30000    // how often the sensor task reads
-#define COMMOM_SLOT_PERIOD  10000    // ms quantum for slot-index → TRANS_SLOT_MS
-#define PIR_WARMUP_MS       60000    // ignore PIR wake during sensor stabilization (HC-SR501 needs ~30–60 s)
+#define COMMOM_SLOT_PERIOD  10000    // ms quantum for slot index => TRANS_SLOT_MS
+#define PIR_WARMUP_MS       60000    // ignore PIR wake during sensor stabilization (HC-SR501 needs ~30-60 s)
 
-// Gateway-assigned slot offset (initialised from build-time TRANS_SLOT_MS, but
+// Gateway assigned slot offset (initialised from build time TRANS_SLOT_MS, but
 // may be updated when the gateway appends [NODE_ID][slot] to the SYNC_BEACON
 // for a new joinee). RTC-retained so the assignment survives deep sleep.
 RTC_DATA_ATTR static uint32_t g_transSlotMs = TRANS_SLOT_MS;
