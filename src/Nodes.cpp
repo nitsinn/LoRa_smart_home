@@ -7,6 +7,7 @@
 #include "driver/gpio.h"
 #include "driver/rtc_io.h"
 
+// Author: Gabriel Crawford
 // RTC backed monotonic microsecond clock survives deep sleep, unlike
 // esp_timer_get_time() which resets every wake.
 static int64_t rtcMicros() {
@@ -38,18 +39,18 @@ static int64_t rtcMicros() {
 // TDMA timing
 // ---------------------------------------------------------------------------
 #define BEACON_INTERVAL_MS  55000    // arbitrary retry/sleep-chunk only...NOT the gateway period
-#define FRAME_SIZE_MS       60000    // actual gateway frame period (matches light_sleep)
+#define FRAME_SIZE_MS       60000    // actual gateway frame period 
 #define BEACON_WINDOW_MS    5000     // ±2.5 s around expected beacon
 #define FIRST_LISTEN_MS     300000    
 #define TX_WINDOW_MS        2000
 #define ACK_WINDOW_MS       2000
 #define SENSOR_PERIOD_MS    30000    // how often the sensor task reads
-#define COMMOM_SLOT_PERIOD  10000    // ms quantum for slot index => TRANS_SLOT_MS
+#define COMMOM_SLOT_PERIOD  10000    // ms for slot index => TRANS_SLOT_MS
 #define PIR_WARMUP_MS       60000    // ignore PIR wake during sensor stabilization (HC-SR501 needs ~30-60 s)
 
-// Gateway assigned slot offset (initialised from build time TRANS_SLOT_MS, but
+// Gateway assigned slot offset, initialised from build time TRANS_SLOT_MS, but
 // may be updated when the gateway appends [NODE_ID][slot] to the SYNC_BEACON
-// for a new joinee). RTC-retained so the assignment survives deep sleep.
+// for a new joinee. RTC retained so the assignment survives deep sleep.
 RTC_DATA_ATTR static uint32_t g_transSlotMs = TRANS_SLOT_MS;
 
 // ---------------------------------------------------------------------------
@@ -169,14 +170,14 @@ static bool loraInit() {
 }
 
 // ---------------------------------------------------------------------------
-// Listen for gateway beacon (payload starts with 0x53 = 'S')
+// Listen for gateway beacon payload starts with 0x53 = 'S'
 // ---------------------------------------------------------------------------
 static bool listenForBeacon(uint32_t windowMs) {
     Serial.printf("[BEACON] Listening for %u ms...\n", windowMs);
 
     // Drain stale UART bytes left over from before sleep (stray radio_err,
     // truncated radio_rx, etc.) otherwise the next loraCmd reads them as
-    // its response and every subsequent command is misaligned by one line.
+    // its response and every other next command is misaligned by one line
     while (loraSerial.available()) loraSerial.read();
 
     loraCmd("radio rxstop");
@@ -313,7 +314,7 @@ String hex_to_string(const uint8_t* buf, uint8_t len) {
 #ifndef NODE_LIGHT
 // ---------------------------------------------------------------------------
 // Comms task TDMA: beacon → wait for slot → TX → listen ACK → repeat
-// (Non-LIGHT nodes only; the LIGHT node uses a deep sleep flow in setup().)
+// This is for other nodes, the LIGHT node uses a deep sleep flow instead
 // ---------------------------------------------------------------------------
 void Comms_TaskManager(void* pv) {
     static bool firstListen = true;
@@ -709,7 +710,4 @@ void setup() {
 #endif
 }
 
-// ===========================================================================
-// LOOP never runs in deep sleep model;
-// ===========================================================================
 void loop() {}
