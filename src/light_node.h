@@ -14,6 +14,7 @@
  *   [3] motion count   (how many motions over the window period going to 255; cleared on read)
  *   [4] battery %      (0..100, sampled at TX time via GPIO35 divider)
  *   [5..7] 0x00        padding
+ * Author: Gabriel Crawford
  */
 
 #pragma once
@@ -27,7 +28,7 @@
 // -----------------------------------------------------------------------------
 #define PIN_MOTION  27
 #define PIN_LED     2
-#define PIN_BATTERY 35   // ADC1_CH7, input-only divider: Vbatt -- R1 -- GPIO35 -- R2 -- GND
+#define PIN_BATTERY 35   // ADC1_CH7, input only divider: Vbatt -- R1 -- GPIO35 -- R2 -- GND
 
 static constexpr float BATT_R1            = 100000.0f;
 static constexpr float BATT_R2            = 100000.0f;
@@ -39,8 +40,8 @@ static constexpr float BATT_V_FULL        = 4.2f;
 // -----------------------------------------------------------------------------
 // Motion state: RTC retained so it survives deep sleep.
 //   g_motionState   : last sampled PIR level
-//   g_motionLatched : sticky bit set on any PIR HIGH event since last uplink
-//   g_motionCount   : edge count since last uplink (saturated at 255)
+//   g_motionLatched : bit set on any PIR HIGH event since last uplink
+//   g_motionCount   : edge count since last uplink up to 255
 // All three are reset to 0/false on power on (initializer applied at POR only).
 // -----------------------------------------------------------------------------
 RTC_DATA_ATTR static volatile bool    g_motionState   = false;
@@ -64,12 +65,12 @@ static uint8_t readBatteryPercent() {
 }
 
 // -----------------------------------------------------------------------------
-// Service a PIR wake from deep sleep which runs in setup() context (no ISR).
+// Service a PIR wake from deep sleep which runs in setup() context
 //
-// Takes the new motion state as an explicit argument rather than re-reading
-// the pin. The wake fired because the configured ext0 level was reached, but
+// Takes the new motion state as an explicit argument rather than reading
+// the pin again. The wake fired because the configured ext0 level was reached, but
 // PIR chatter can bounce the line back within microseconds of a fresh
-// digitalRead often samples the rebound and leaves the LED stuck wrong.
+// digitalRead often sampling the rebound which leaves the LED stuck
 // -----------------------------------------------------------------------------
 static void lightHandlePIRWake(bool motion) {
     g_motionState = motion;
@@ -82,7 +83,7 @@ static void lightHandlePIRWake(bool motion) {
 
 // -----------------------------------------------------------------------------
 // Awake window ISR only attached during the beacon/TX/ACK phase so the LED
-// can track PIR while the chip is up. Detached again before deep sleep.
+// can track PIR while the chip is up. Detached again before deep sleep
 // -----------------------------------------------------------------------------
 static void IRAM_ATTR pirEdgeISR() {
     bool motion = digitalRead(PIN_MOTION) == HIGH;
@@ -111,7 +112,7 @@ void nodeSetup() {
 }
 
 void nodeBuildPayload(uint8_t nodeId, uint8_t* buf, uint8_t* len) {
-    // Atomically read & clear the sticky bit and counter so events between
+    // Atomically read & clear the PIR latch bit and counter so events between
     // uplinks aren't lost. Uses _ISR variant since the awake window PIR
     // ISR may fire concurrently.
     portENTER_CRITICAL(&g_motionMux);
